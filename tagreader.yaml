@@ -27,10 +27,16 @@ dashboard_import:
 
 improv_serial:
 
+
+substitutions:
+  name: tagreader
+  friendly_name: TagReader
+
+esp8266:
+  board: d1_mini
+
 esphome:
   name: $name
-  platform: ESP8266
-  board: d1_mini
 
   # Automatically add the mac address to the name
   # so you can use a single firmware for all devices
@@ -48,7 +54,7 @@ esphome:
     - wait_until:
         api.connected:
     - logger.log: API is connected!
-    - rtttl.play: "success:d=24,o=5,b=100:c,g,b"
+    - rtttl.play: "success:d=16,o=5,b=100:c,g,b"
     - light.turn_on:
         id: activity_led
         brightness: 100%
@@ -98,8 +104,8 @@ switch:
   optimistic: true
   restore_mode: RESTORE_DEFAULT_ON
   entity_category: config
-  
-# Define buttons for writing tags via HA 
+
+# Define buttons for writing tags via HA
 button:
   - platform: template
     name: Write Tag Random
@@ -113,7 +119,7 @@ button:
           brightness: 100%
           red: 100%
           green: 0%
-          blue: 100%    
+          blue: 100%
       - lambda: |-
           static const char alphanum[] = "0123456789abcdef";
           std::string uri = "https://www.home-assistant.io/tag/";
@@ -131,13 +137,13 @@ button:
           message->add_uri_record(uri);
           ESP_LOGD("tagreader", "Writing payload: %s", uri.c_str());
           id(pn532_board).write_mode(message);
-      - rtttl.play: "write:d=24,o=5,b=100:b"
+      - rtttl.play: "write:d=16,o=5,b=100:b"
       - wait_until:
           not:
             pn532.is_writing:
       - light.turn_off:
           id: activity_led
-      - rtttl.play: "write:d=24,o=5,b=100:b,b"
+      - rtttl.play: "write:d=16,o=5,b=100:b,b"
   - platform: template
     name: Clean Tag
     id: clean_tag
@@ -149,17 +155,17 @@ button:
           brightness: 100%
           red: 100%
           green: 64.7%
-          blue: 0%    
+          blue: 0%
       - lambda: 'id(pn532_board).clean_mode();'
-      - rtttl.play: "write:d=24,o=5,b=100:b"
+      - rtttl.play: "write:d=16,o=5,b=100:b"
       - wait_until:
           not:
             pn532.is_writing:
       - light.turn_off:
           id: activity_led
-      - rtttl.play: "write:d=24,o=5,b=100:b,b"
+      - rtttl.play: "write:d=16,o=5,b=100:b,b"
   - platform: template
-    name: Cancel writing 
+    name: Cancel writing
     id: cancel_writing
     icon: "mdi:pencil-off"
     on_press:
@@ -167,7 +173,7 @@ button:
       - lambda: 'id(pn532_board).read_mode();'
       - light.turn_off:
           id: activity_led
-      - rtttl.play: "write:d=24,o=5,b=100:b,b"
+      - rtttl.play: "write:d=16,o=5,b=100:b,b"
 
   - platform: restart
     name: "${friendly_name} Restart"
@@ -203,20 +209,20 @@ api:
         brightness: 100%
         red: 100%
         green: 0%
-        blue: 0%    
+        blue: 0%
     - lambda: |-
         auto message = new nfc::NdefMessage();
         std::string uri = "https://www.home-assistant.io/tag/";
         uri += tag_id;
         message->add_uri_record(uri);
         id(pn532_board).write_mode(message);
-    - rtttl.play: "write:d=24,o=5,b=100:b"
+    - rtttl.play: "write:d=16,o=5,b=100:b"
     - wait_until:
         not:
           pn532.is_writing:
     - light.turn_off:
         id: activity_led
-    - rtttl.play: "write:d=24,o=5,b=100:b,b"
+    - rtttl.play: "write:d=16,o=5,b=100:b,b"
 
   - service: write_music_tag
     variables:
@@ -228,7 +234,7 @@ api:
         brightness: 100%
         red: 100%
         green: 0%
-        blue: 0%    
+        blue: 0%
     - lambda: |-
         auto message = new nfc::NdefMessage();
         std::string uri = "";
@@ -242,16 +248,17 @@ api:
           message->add_text_record(text);
         }
         id(pn532_board).write_mode(message);
-    - rtttl.play: "write:d=24,o=5,b=100:b"
+    - rtttl.play: "write:d=16,o=5,b=100:b"
     - wait_until:
         not:
           pn532.is_writing:
     - light.turn_off:
         id: activity_led
-    - rtttl.play: "write:d=24,o=5,b=100:b,b"
+    - rtttl.play: "write:d=16,o=5,b=100:b,b"
 
 # Enable OTA upgrade
 ota:
+  - platform: esphome
 
 i2c:
   scan: False
@@ -280,9 +287,9 @@ pn532_i2c:
             green: 100%
             blue: 0%
             flash_length: 500ms
-    
+
     - delay: 0.15s #to fix slow component
-        
+
     - lambda: |-
         id(source)="";
         id(url)="";
@@ -297,6 +304,18 @@ pn532_i2c:
             size_t applemusic = payload.find("https://music.apple.com");
             size_t spotify = payload.find("https://open.spotify.com");
             size_t sonos = payload.find("sonos-2://");
+
+            size_t mass_deezer = payload.find("deezer://");
+            size_t mass_filesystem_local = payload.find("filesystem_local://");
+            size_t mass_filesystem_smb = payload.find("filesystem_smb://");
+            size_t mass_plex = payload.find("plex://");
+            size_t mass_qobuz = payload.find("qobuz://");
+            size_t mass_radiobrowser = payload.find("radiobrowser://");
+            size_t mass_soundcloud = payload.find("soundcloud://");
+            size_t mass_spotify = payload.find("spotify://");
+            size_t mass_tidal = payload.find("tidal://");
+            size_t mass_tunein = payload.find("tunein://");
+            size_t mass_ytmusic = payload.find("ytmusic://");
 
             if (type == "U" and hass != std::string::npos ) {
               ESP_LOGD("tagreader", "Found Home Assistant tag NDEF");
@@ -319,6 +338,21 @@ pn532_i2c:
               id(source)="sonos";
               id(url)=payload;
             }
+            else if (type == "U" && (mass_deezer != std::string::npos ||
+                    mass_filesystem_local != std::string::npos ||
+                    mass_filesystem_smb != std::string::npos ||
+                    mass_plex != std::string::npos ||
+                    mass_qobuz != std::string::npos ||
+                    mass_radiobrowser != std::string::npos ||
+                    mass_soundcloud != std::string::npos ||
+                    mass_spotify != std::string::npos ||
+                    mass_tidal != std::string::npos ||
+                    mass_tunein != std::string::npos ||
+                    mass_ytmusic != std::string::npos)) {
+              ESP_LOGD("tagreader", "Found Music Assistant tag NDEF");
+              id(source) = "mass";
+              id(url) = payload;
+            }
             else if (type == "T" ) {
               ESP_LOGD("tagreader", "Found music info tag NDEF");
               id(info)=payload;
@@ -331,7 +365,7 @@ pn532_i2c:
         else {
           id(source)="uid";
         }
-    
+
     - if:
         condition:
           lambda: 'return ( id(source)=="uid" );'
@@ -357,12 +391,12 @@ pn532_i2c:
                     return id(url);
                   info: !lambda |-
                     return id(info);
-    
+
     - if:
         condition:
           switch.is_on: buzzer_enabled
         then:
-        - rtttl.play: "success:d=24,o=5,b=100:c,g,b"
+        - rtttl.play: "success:d=16,o=5,b=100:c,g,b"
   on_tag_removed:
     then:
     - homeassistant.event:
